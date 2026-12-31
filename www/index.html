@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#4338CA" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="研数通" />
+  <title>研数通 · 考研数学一/二必背考点与公式App</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 顶部栏（内置数一/数二一键切换开关） -->
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <span class="brand-badge">数</span>
+        <div>
+          <h1 class="top-title">研数通</h1>
+          <p class="top-subtitle" id="topSubtitle">数学一 · 高数+线代+概率</p>
+        </div>
+      </div>
+      <div class="top-bar-right">
+        <div class="exam-switcher" id="examSwitcher" role="group" aria-label="切换数一或数二">
+          <button class="es-btn active" data-exam="math1">数一</button>
+          <button class="es-btn" data-exam="math2">数二</button>
+        </div>
+        <button class="icon-btn" id="themeToggleBtn" aria-label="切换深色模式">🌙</button>
+      </div>
+    </header>
+
+    <div id="loadingView" class="loading-overlay">
+      <div class="spinner"></div>
+      <p class="loading-text">正在加载考研数学一/二公式与考点库...</p>
+    </div>
+
+    <main class="main-content">
+      <!-- Tab 1: 今日学习与打卡 -->
+      <section id="tab-home" class="tab-panel active">
+        <div class="hero-card">
+          <div class="hero-top">
+            <div>
+              <span class="hero-date" id="homeDateLabel">今日考研数学打卡计划</span>
+              <h2 class="hero-headline" id="homeHeadline">每天 1 章 · 公式必测</h2>
+            </div>
+            <div class="hero-right-badges">
+              <span class="streak-chip">🔥 <b id="streakCount">0</b>天</span>
+              <span class="checkin-badge" id="homeCheckinBadge">未打卡</span>
+            </div>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="hm-box">
+              <div class="hm-num" id="homeNewQuota">1</div>
+              <div class="hm-lbl">今日新学章</div>
+            </div>
+            <div class="hm-div"></div>
+            <div class="hm-box">
+              <div class="hm-num" id="homeDueCount">0</div>
+              <div class="hm-lbl">曲线待复习</div>
+            </div>
+            <div class="hm-div"></div>
+            <div class="hm-box">
+              <div class="hm-num" id="homeFormulaState">待测</div>
+              <div class="hm-lbl">今日公式测验</div>
+            </div>
+          </div>
+
+          <div class="hero-scope-bar" id="homeScopeBar">
+            当前考纲：数学一（高数 10 章 + 线代 3 章 + 概率论 3 章 = 16 章）
+          </div>
+        </div>
+
+        <!-- 每日必做：公式记忆测试横幅 -->
+        <div class="formula-test-banner">
+          <div class="ftb-left">
+            <div class="ftb-title">⚡ 每日必做：重点公式记忆测试</div>
+            <div class="ftb-sub" id="dailyFormulaSub">自动按当前数一/数二考纲抽题 + 错公式回炉</div>
+          </div>
+          <button class="btn-amber btn-sm" id="startDailyFormulaTestBtn">立即测试 →</button>
+        </div>
+
+        <!-- 今日新学章节 -->
+        <div class="section-label">
+          <span>📖 今日新学章节（1章/天）</span>
+          <span class="section-hint" id="homeNewHint">含推导 · 证明 · 例题</span>
+        </div>
+        <div id="todayNewChapterContainer"></div>
+
+        <!-- 今日艾宾浩斯到期复习 -->
+        <div class="section-label">
+          <span>🔁 今日记忆曲线复习</span>
+          <span class="section-hint" id="homeDueHint">艾宾浩斯 1/2/4/7/15/30 天</span>
+        </div>
+        <div id="todayDueReviewsContainer"></div>
+
+        <!-- 未来 7 天艾宾浩斯负荷图 -->
+        <div class="card">
+          <div class="card-head">
+            <h3>未来 7 天艾宾浩斯复习负荷</h3>
+            <span class="card-hint">单位：章节数</span>
+          </div>
+          <div class="forecast-chart" id="forecastChart"></div>
+        </div>
+
+        <!-- 分科通关进度 -->
+        <div class="card">
+          <div class="card-head">
+            <h3 id="subjectProgressTitle">数学一分科通关进度</h3>
+            <span class="card-hint" id="overallProgressText">0 / 16 章</span>
+          </div>
+          <div id="subjectBars" class="subject-bars"></div>
+        </div>
+      </section>
+
+      <!-- Tab 2: 公式手册 / 证明 / 例题速查 -->
+      <section id="tab-handbook" class="tab-panel">
+        <div class="sticky-bar">
+          <div class="search-box">
+            <span>🔍</span>
+            <input type="search" id="hbSearchInput" placeholder="搜索公式、定理、例题（如 泰勒 / 伴随 / 极坐标 / 贝叶斯）" autocomplete="off" />
+            <button id="hbClearBtn" class="clear-btn hidden">✕</button>
+          </div>
+          <div class="filter-scroll" id="hbFilterRow">
+            <button class="filter-pill active" data-tab="formulas">📐 必背公式</button>
+            <button class="filter-pill" data-tab="proofs">🏛️ 结论证明</button>
+            <button class="filter-pill" data-tab="examples">📝 经典例题</button>
+            <button class="filter-pill" data-tab="points">🔥 全部重点考点</button>
+            <button class="filter-pill" data-tab="wrong">❌ 错公式本</button>
+          </div>
+          <div class="hb-subbar">
+            <span id="hbCountHint">共 70 个重点公式</span>
+            <button class="text-btn" id="hbMaskToggleBtn">🙈 开启默写遮挡</button>
+          </div>
+        </div>
+        <div id="handbookList" class="handbook-list"></div>
+      </section>
+
+      <!-- Tab 3: 分科章节大纲 -->
+      <section id="tab-chapters" class="tab-panel">
+        <div class="sticky-bar">
+          <div class="filter-scroll" id="chSubjectFilter">
+            <button class="filter-pill active" data-sub="all">全部科目</button>
+            <button class="filter-pill" data-sub="高数">高等数学</button>
+            <button class="filter-pill" data-sub="线代">线性代数</button>
+            <button class="filter-pill" data-sub="概率" id="probFilterBtn">概率论与数理统计</button>
+          </div>
+          <div class="hb-subbar">
+            <span id="chDirCountHint">数学一 · 共 16 章</span>
+          </div>
+        </div>
+        <div id="allChaptersList" class="chapters-list"></div>
+      </section>
+
+      <!-- Tab 4: 曲线日历与设置 -->
+      <section id="tab-stats" class="tab-panel">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-val primary-text" id="statStreak">0</div>
+            <div class="stat-lbl">连续打卡(天)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val amber-text" id="statChapters">0/16</div>
+            <div class="stat-lbl">当前考纲已学章</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val green-text" id="statFormulaDays">0</div>
+            <div class="stat-lbl">公式测验通关(天)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val purple-text" id="statRetention">--%</div>
+            <div class="stat-lbl">平均记忆留存</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 id="calendarMonthTitle">本月打卡日历</h3>
+            <div class="cal-nav">
+              <button class="icon-btn-sm" id="calPrevBtn">‹</button>
+              <button class="icon-btn-sm" id="calNextBtn">›</button>
+            </div>
+          </div>
+          <div class="cal-weekdays">
+            <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+          </div>
+          <div class="cal-grid" id="calendarGrid"></div>
+          <div class="cal-legend">
+            <span><i class="dot done"></i>已打卡</span>
+            <span><i class="dot today"></i>今天</span>
+            <span id="calTotalCheckins">累计打卡 0 天</span>
+          </div>
+        </div>
+
+        <!-- 数一/数二考纲差异说明 -->
+        <div class="card">
+          <div class="card-head">
+            <h3>考研数学一 vs 数学二考纲说明</h3>
+          </div>
+          <ul class="diff-list">
+            <li><strong>数学一（全 16 章）：</strong>高等数学（含无穷级数、三重/曲线/曲面积分与格林/高斯/斯托克斯公式）+ 线性代数 + 概率论与数理统计。</li>
+            <li><strong>数学二（11 章）：</strong>高等数学（不考级数与空间解析几何/曲线曲面积分，侧重一元微积分、物理几何应用与二重积分）+ 线性代数；<strong>不考概率论与数理统计</strong>。</li>
+            <li>顶部一键切换后，每日学习章节、公式手册与公式测试题库会自动精准过滤，且原有学习进度永久保留不丢失！</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>进度备份与管理</h3></div>
+          <div class="backup-actions">
+            <button class="btn-secondary" id="exportDataBtn">📤 导出备份 JSON</button>
+            <button class="btn-secondary" id="importDataBtn">📥 导入恢复进度</button>
+            <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+          </div>
+          <button class="btn-danger-outline" id="resetProgressBtn">清空所有数学学习与打卡记录</button>
+        </div>
+
+        <div class="app-footer-info">
+          <p>研数通 v1.0 · 考研数学一/二双大纲 · 离线 KaTeX 排版</p>
+          <p>涵盖高数 + 线代 + 概率论 · 支持 Android APK 与 iPhone 桌面离线使用</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部导航 -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="home">
+        <span class="nav-icon">🎯</span>
+        <span class="nav-label">今日学习</span>
+      </button>
+      <button class="nav-item" data-tab="handbook">
+        <span class="nav-icon">📐</span>
+        <span class="nav-label">公式手册</span>
+      </button>
+      <button class="nav-item" data-tab="chapters">
+        <span class="nav-icon">📚</span>
+        <span class="nav-label">分科目录</span>
+      </button>
+      <button class="nav-item" data-tab="stats">
+        <span class="nav-icon">📈</span>
+        <span class="nav-label">曲线日历</span>
+      </button>
+    </nav>
+
+    <!-- ==================== 全屏章节三步学习视图 ==================== -->
+    <div id="chapterOverlay" class="full-overlay hidden" role="dialog" aria-modal="true">
+      <div class="study-topbar">
+        <button class="icon-btn" id="chCloseBtn" aria-label="返回">✕</button>
+        <div class="study-top-center">
+          <div class="study-ch-title" id="chOverlayTitle">第1章 极限与连续</div>
+          <div class="stepper" id="chStepper">
+            <span class="step-dot active" data-step="points">1.考点与公式推导</span>
+            <span class="step-sep">›</span>
+            <span class="step-dot" data-step="examples">2.经典例题</span>
+            <span class="step-sep">›</span>
+            <span class="step-dot" data-step="quiz">3.公式测验打卡</span>
+          </div>
+        </div>
+        <button class="icon-btn" id="chMaskFormulaBtn" title="遮挡公式默写自测">🙈</button>
+      </div>
+
+      <div id="stagePoints" class="study-stage">
+        <div class="stage-toolbar">
+          <div class="mini-pills" id="chPointFilter">
+            <button class="rf-pill active" data-f="all">本章全部</button>
+            <button class="rf-pill" data-f="proof">🏛️ 含结论证明</button>
+          </div>
+          <span class="recite-progress-txt" id="chRatedCount">已自评 0/2</span>
+        </div>
+        <div class="summary-callout" id="chSummaryBox"></div>
+        <div id="chPointsList" class="cards-stack"></div>
+        <div class="stage-footer">
+          <button class="btn-primary btn-lg" id="toExamplesBtn">下一步：演练本章经典例题 →</button>
+        </div>
+      </div>
+
+      <div id="stageExamples" class="study-stage hidden">
+        <div class="syn-banner">
+          <h3>📝 考研经典例题演练</h3>
+          <p>建议先独立在草稿纸上列式求解，再点击展开「思路点拨」与「完整逐行解析」！</p>
+        </div>
+        <div id="chExamplesList" class="cards-stack"></div>
+        <div class="stage-footer dual-footer">
+          <button class="btn-secondary" id="backToPointsBtn">← 回看公式</button>
+          <button class="btn-primary" id="toChQuizBtn">进入本章公式记忆测验 ⚡</button>
+        </div>
+      </div>
+
+      <div id="stageQuiz" class="study-stage hidden">
+        <div class="syn-banner amber-banner">
+          <h3>⚡ 本章核心公式记忆测验</h3>
+          <p>检验系数、符号、展开阶数与充要条件，答错自动收入错公式本！</p>
+        </div>
+        <div id="chQuizList" class="cards-stack"></div>
+        <div id="chCheckinPanel" class="checkin-panel"></div>
+      </div>
+    </div>
+
+    <!-- ==================== 全屏「每日公式记忆测试」视图 ==================== -->
+    <div id="formulaQuizOverlay" class="full-overlay hidden" role="dialog" aria-modal="true">
+      <div class="study-topbar">
+        <button class="icon-btn" id="fqCloseBtn" aria-label="退出测试">✕</button>
+        <div class="study-top-center">
+          <div class="study-ch-title" id="fqOverlayTitle">⚡ 每日公式记忆测试</div>
+          <div class="fq-progress-meta">
+            <span id="fqProgressText">第 1 / 6 题</span>
+            <span id="fqSourceBadge" class="fq-src-badge">今日重点</span>
+          </div>
+        </div>
+      </div>
+      <div class="study-stage" id="fqBody">
+        <div class="fq-question-card">
+          <div class="fq-chapter-tag" id="fqChapterTag">第1章</div>
+          <div class="fq-prompt" id="fqPrompt"></div>
+        </div>
+        <div id="fqOptions" class="fq-options"></div>
+        <div id="fqFeedback" class="fq-feedback hidden">
+          <div id="fqFbHeader" class="fq-fb-head"></div>
+          <div id="fqFbExplain" class="fq-fb-explain"></div>
+          <button class="btn-primary btn-lg" id="fqNextBtn" style="margin-top:12px;">下一题 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 打卡成功弹窗 -->
+    <div id="completeModal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="celeb-icon">🏆</div>
+        <h2 id="celebTitle">打卡成功！</h2>
+        <p id="celebDesc" class="celeb-sub"></p>
+        <div id="celebBox" class="celeb-box"></div>
+        <button class="btn-primary btn-lg" id="celebOkBtn">返回主页</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="./vendor/katex/katex.min.js"></script>
+  <script src="./js/math_render.js"></script>
+  <script src="./js/curve.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

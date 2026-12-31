@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Kaoyan Math I/II Tests</title>
+  <link rel="stylesheet" href="../www/vendor/katex/katex.min.css" />
+</head>
+<body>
+  <pre id="result">RUNNING</pre>
+  <script src="../www/vendor/katex/katex.min.js"></script>
+  <script src="../www/js/math_render.js"></script>
+  <script src="../www/js/curve.js"></script>
+  <script src="../www/js/storage.js"></script>
+  <script>
+    (async function () {
+      const logs = [];
+      function assert(cond, msg) {
+        if (!cond) throw new Error("FAIL: " + msg);
+        logs.push("PASS: " + msg);
+      }
+      try {
+        assert(typeof window.katex !== "undefined", "Offline KaTeX loaded");
+
+        const resp = await fetch("../www/data/math_chapters.json");
+        const data = await resp.json();
+        const m1 = MathCurve.filterChaptersByExam(data.chapters, "math1");
+        const m2 = MathCurve.filterChaptersByExam(data.chapters, "math2");
+        assert(m1.length === 16, "Math I has 16 chapters (Calculus 10 + Linear Algebra 3 + Probability 3)");
+        assert(m2.length === 11, "Math II has 11 chapters (Calculus 8 + Linear Algebra 3, hides Math I only)");
+        assert(!m2.some(c => c.scope === "math1"), "Math II strictly excludes math1-only chapters");
+
+        // Verify ALL 70 formulas + ALL derivations + ALL proofs + ALL quiz options render with ZERO KaTeX errors
+        let fCount = 0;
+        for (const ch of data.chapters) {
+          for (const p of ch.points) {
+            for (const f of p.formulas) {
+              const html = MathRender.renderLatexBlock(f.latex);
+              if (html.includes("katex-error")) throw new Error("KaTeX formula error: " + f.name);
+              fCount++;
+            }
+            for (const txt of [p.content, p.pitfall || "", ...(p.derivation || []), ...(p.proof || [])]) {
+              const html = MathRender.renderMixedText(txt);
+              if (html.includes("katex-error")) throw new Error("KaTeX inline error in " + p.id);
+            }
+          }
+          for (const q of ch.formulaQuizzes || []) {
+            for (const txt of [q.prompt, q.explain, ...q.options]) {
+              const html = MathRender.renderMixedText(txt);
+              if (html.includes("katex-error")) throw new Error("KaTeX quiz error in " + q.id);
+            }
+          }
+        }
+        assert(fCount === 70, "All 70 formulas + derivations + proofs + 32 quizzes rendered with 0 KaTeX errors");
+
+        // Ebbinghaus curve + daily formula quiz per exam type
+        const p1 = { 1: MathCurve.completeFirstStudy(null, 1, "2026-12-31") };
+        const fqM2 = MathCurve.buildDailyFormulaQuiz(m2, p1, ["mfq14_1", "mfq1_1"], "2027-01-01");
+        assert(fqM2.length >= 4 && fqM2[0].quiz.id === "mfq1_1" && !fqM2.some(x => x.quiz.id === "mfq14_1"), "Math II daily formula quiz excludes probability wrong formulas and prioritizes math2 wrong formulas");
+
+        document.getElementById("result").textContent = "ALL_MATH_TESTS_PASSED\n" + logs.join("\n");
+      } catch (e) {
+        document.getElementById("result").textContent = "TEST_FAILED\n" + e.stack;
+      }
+    })();
+  </script>
+</body>
+</html>

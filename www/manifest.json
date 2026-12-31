@@ -1,0 +1,31 @@
+{
+  "name": "研数通 - 考研数学一/二必背考点与公式App",
+  "short_name": "研数通",
+  "description": "考研数学一/数学二一键切换，涵盖高数+线代+概率论16章必背考点、70个重点公式推导、13个定理证明、精选例题与每日公式记忆测试。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F4FA",
+  "theme_color": "#4338CA",
+  "icons": [
+    {
+      "src": "./assets/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

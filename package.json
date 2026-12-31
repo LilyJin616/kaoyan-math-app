@@ -1,0 +1,21 @@
+{
+  "name": "kaoyan-math-app",
+  "version": "1.0.0",
+  "description": "研数通 - 考研数学一/二一键切换必背考点、公式推导、定理证明、例题与每日公式测验手机 App",
+  "private": true,
+  "scripts": {
+    "preview": "python scripts/preview_server.py",
+    "build:data": "python scripts/build_math_data.py",
+    "cap:add:android": "npx cap add android",
+    "cap:add:ios": "npx cap add ios",
+    "cap:sync": "npx cap sync"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  }
+}

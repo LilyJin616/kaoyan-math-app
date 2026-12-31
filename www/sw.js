@@ -1,0 +1,37 @@
+const CACHE_NAME = "kaoyan-math-katex-v1";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./css/style.css",
+  "./vendor/katex/katex.min.css",
+  "./vendor/katex/katex.min.js",
+  "./js/math_render.js",
+  "./js/curve.js",
+  "./js/storage.js",
+  "./js/app.js",
+  "./data/math_chapters.json",
+  "./assets/icon.svg",
+  "./assets/apple-touch-icon.png",
+  "./assets/icon-512.png"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  event.respondWith(
+    caches.match(event.request).then((cached) => cached || fetch(event.request))
+  );
+});
